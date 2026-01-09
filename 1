@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор штукатурки РИТМ — Рассчитайте расход смеси</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Фирменные цвета оборудования РИТМ из фото: яркий оранжевый + серый + белый */
+            --primary-orange: #FF6B35; /* Основной оранжевый станций */
+            --secondary-orange: #F77F00; /* Светлее для акцентов */
+            --dark-gray: #2C3E50; /* Серый корпус */
+            --light-gray: #ECF0F1; /* Светлый фон */
+            --white: #FFFFFF;
+            --shadow: rgba(255, 107, 53, 0.3);
+            --border: #BDC3C7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--light-gray) 0%, #F5F6F5 100%);
+            color: var(--dark-gray);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-bottom: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Липкий хедер для Telegram */
+        .header {
+            background: linear-gradient(135deg, var(--primary-orange) 0%, var(--secondary-orange) 100%);
+            color: var(--white);
+            padding: 20px;
+            border-radius: 16px 16px 0 0;
+            text-align: center;
+            box-shadow: 0 8px 25px var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .tagline {
+            font-size: 14px;
+            opacity: 0.95;
+        }
+
+        /* Основная форма */
+        .calc-card {
+            background: var(--white);
+            border-radius: 0 0 16px 16px;
+            padding: 30px 25px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--dark-gray);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-gray);
+            font-size: 14px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            background: var(--light-gray);
+            transition: all 0.3s ease;
+            -webkit-appearance: none;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-orange);
+            background: var(--white);
+            box-shadow: 0 0 0 4px var(--shadow);
+        }
+
+        /* Предустановки толщины */
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .preset-btn {
+            padding: 12px;
+            background: var(--light-gray);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .preset-btn.active, .preset-btn:hover {
+            background: var(--primary-orange);
+            color: var(--white);
+            border-color: var(--primary-orange);
+            transform: translateY(-1px);
+        }
+
+        /* Результат */
+        .result-card {
+            background: linear-gradient(135deg, var(--primary-orange) 0%, var(--secondary-orange) 100%);
+            color: var(--white);
+            padding: 25px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 10px 30px var(--shadow);
+            margin-top: 20px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .result-card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result-value {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .result-unit {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 15px;
+        }
+
+        .result-details {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+
+        .result-details div {
+            margin-bottom: 8px;
+        }
+
+        .warning {
+            background: rgba(255,193,7,0.2);
+            border-left: 4px solid #FFC107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        /* Кнопка расчёта */
+        .calc-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--primary-orange) 0%, var(--secondary-orange) 100%);
+            color: var(--white);
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 6px 20px var(--shadow);
+            margin-top: 10px;
+        }
+
+        .calc-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px var(--shadow);
+        }
+
+        .calc-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Справка */
+        .help-section {
+            background: var(--light-gray);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .help-toggle {
+            cursor: pointer;
+            color: var(--primary-orange);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .help-content {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .help-content.show {
+            display: block;
+        }
+
+        /* Telegram оптимизация */
+        @media (max-width: 500px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 10px;
+                max-width: none;
+            }
+            
+            .result-value {
+                font-size: 28px;
+            }
+        }
+
+        /* Анимация загрузки */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: var(--white);
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">РИТМ</div>
+            <div class="tagline">Калькулятор расхода штукатурной смеси</div>
+        </div>
+
+        <div class="calc-card">
+            <div class="section-title">Расчёт для вашего объекта</div>
+            
+            <!-- Площадь -->
+            <div class="form-group">
+                <label>Площадь обработки (м²)</label>
+                <input type="number" id="area" min="1" max="10000" placeholder="Например: 150" value="100" step="0.1">
+            </div>
+
+            <!-- Толщина слоя -->
+            <div class="form-group">
+                <label>Толщина слоя (мм)</label>
+                <input type="number" id="thickness" min="1" max="100" placeholder="Например: 10" value="10" step="0.1">
+                <div class="preset-buttons">
+                    <button class="preset-btn" data-mm="5">5 мм</button>
+                    <button class="preset-btn" data-mm="10" data-active="true">10 мм</button>
+                    <button class="preset-btn" data-mm="20">20 мм</button>
+                    <button class="preset-btn" data-mm="30">30 мм</button>
+                </div>
+            </div>
+
+            <!-- Тип смеси -->
+            <div class="form-group">
+                <label>Тип штукатурной смеси</label>
+                <select id="mixture-type">
+                    <option value="cement">Цементная (плотность 1800 кг/м³)</option>
+                    <option value="gypsum" selected>Гипсовая (плотность 1200 кг/м³)</option>
+                    <option value="polymer">Полимерная (плотность 1400 кг/м³)</option>
+                    <option value="reinforced">Армированная (плотность 1600 кг/м³)</option>
+                </select>
+            </div>
+
+            <!-- Цена смеси -->
+            <div class="form-group">
+                <label>Цена смеси (₽/кг)</label>
+                <input type="number" id="price-per-kg" min="0" max="1000" placeholder="Например: 25" value="25" step="0.1">
+            </div>
+
+            <button class="calc-btn" onclick="calculate()">РАССЧИТАТЬ РАСХОД</button>
+
+            <div id="result" class="result-card"></div>
+            <div id="warning" class="warning" style="display: none;"></div>
+        </div>
+
+        <!-- Справка -->
+        <div class="help-section">
+            <div class="help-toggle" onclick="toggleHelp()">
+                ❓ Как пользоваться калькулятором <span style="float: right;">▼</span>
+            </div>
+            <div id="help-content" class="help-content">
+                <strong>Пример:</strong> Для стены 100 м² при толщине 10 мм гипсовой штукатурки (плотность 1200 кг/м³):<br>
+                • Объём = 100 × 0.01 × 1200 = 1200 кг<br>
+                • С учётом запаса 10% = 1320 кг (53 мешка по 25 кг)<br>
+                • Стоимость = 1320 × 25 ₽ = 33 000 ₽
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Предустановки толщины
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('thickness').value = btn.dataset.mm;
+                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        function calculate() {
+            const area = parseFloat(document.getElementById('area').value);
+            const thickness = parseFloat(document.getElementById('thickness').value) / 1000; // мм в м
+            const mixtureType = document.getElementById('mixture-type').value;
+            const pricePerKg = parseFloat(document.getElementById('price-per-kg').value);
+
+            if (!area || !thickness || !pricePerKg) {
+                alert('Заполните все обязательные поля!');
+                return;
+            }
+
+            const densities = {
+                cement: 1800,
+                gypsum: 1200,
+                polymer: 1400,
+                reinforced: 1600
+            };
+
+            const density = densities[mixtureType];
+            const volume = area * thickness * density; // кг
+            const reserve = volume * 1.1; // +10% запас
+            const bags = Math.ceil(reserve / 25); // мешки по 25 кг
+            const totalCost = Math.round(reserve * pricePerKg);
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <div class="result-value">${Math.round(reserve)} кг</div>
+                <div class="result-unit">Необходимо смеси (с запасом 10%)</div>
+                <div class="result-details">
+                    <div><strong>${Math.round(volume)} кг</strong> без запаса</div>
+                    <div><strong>${bags}</strong> мешков по 25 кг</div>
+                    <div><strong>${totalCost.toLocaleString()} ₽</strong> общая стоимость</div>
+                </div>
+            `;
+            resultDiv.classList.add('show');
+
+            document.getElementById('warning').style.display = 'block';
+            document.getElementById('warning').innerHTML = `
+                ⚠️ Рекомендуем +10% запаса на непредвиденные потери и неровности поверхности
+            `;
+        }
+
+        function toggleHelp() {
+            const content = document.getElementById('help-content');
+            content.classList.toggle('show');
+        }
+
+        // Авторасчёт при изменении полей (опционально)
+        document.getElementById('thickness').addEventListener('input', calculate);
+        document.getElementById('area').addEventListener('input', calculate);
+    </script>
+</body>
+</html>
